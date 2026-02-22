@@ -1,0 +1,132 @@
+%YAML 1.1
+---
+# InterVision IDS - Suricata-style Configuration
+# Based on Suricata 7.x configuration format
+
+vars:
+  address-groups:
+    HOME_NET: "[192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,127.0.0.0/8]"
+    EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "$HOME_NET"
+    SQL_SERVERS: "$HOME_NET"
+    DNS_SERVERS: "$HOME_NET"
+    TELNET_SERVERS: "$HOME_NET"
+    AIM_SERVERS: "$EXTERNAL_NET"
+
+  port-groups:
+    HTTP_PORTS: "80"
+    SHELLCODE_PORTS: "!80"
+    ORACLE_PORTS: 1521
+    SSH_PORTS: 22
+    DNP3_PORTS: 20000
+    MODBUS_PORTS: 502
+    FILE_DATA_PORTS: "[$HTTP_PORTS,110,143]"
+    FTP_PORTS: 21
+    VXLAN_PORTS: 4789
+    TEREDO_PORTS: 3544
+
+# Network interface configuration
+af-packet:
+  - interface: lo
+    threads: 1
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+
+# Logging configuration
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes
+    - file:
+        enabled: yes
+        level: info
+        filename: logs/suricata.log
+    - syslog:
+        enabled: no
+        facility: local5
+
+# Alert outputs
+outputs:
+  - fast:
+      enabled: yes
+      filename: logs/fast.log
+      append: yes
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: logs/eve.json
+      types:
+        - alert:
+            payload: yes
+            payload-buffer-size: 4kb
+            http-body: yes
+            http-body-printable: yes
+            metadata: yes
+        - http:
+            extended: yes
+        - dns:
+            query: yes
+            answer: yes
+        - tls:
+            extended: yes
+        - files:
+            force-magic: no
+        - smtp: {}
+        - flow: {}
+
+# IDS Rules
+rule-files:
+  - rules/port_scan.rules
+  - rules/brute_force.rules
+  - rules/sql_injection.rules
+  - rules/dos.rules
+
+# Detection engine
+detect:
+  profile: medium
+  custom-values:
+    toclient-groups: 3
+    toserver-groups: 25
+  sgh-mpm-context: auto
+  inspection-recursion-limit: 3000
+
+# Threading
+threading:
+  set-cpu-affinity: no
+  cpu-affinity:
+    - management-cpu-set:
+        cpu: [0]
+    - receive-cpu-set:
+        cpu: [0]
+    - worker-cpu-set:
+        cpu: ["all"]
+  detect-thread-ratio: 1.0
+
+# Performance tuning
+flow:
+  memcap: 128mb
+  hash-size: 65536
+  prealloc: 10000
+  emergency-recovery: 30
+
+stream:
+  memcap: 64mb
+  checksum-validation: yes
+  inline: no
+  reassembly:
+    memcap: 256mb
+    depth: 1mb
+    toserver-chunk-size: 2560
+    toclient-chunk-size: 2560
+    randomize-chunk-size: yes
+
+# IDS Mode Settings
+ids-engine:
+  port-scan-threshold: 15      # Unique ports in time window
+  port-scan-window: 10         # Seconds
+  brute-force-threshold: 5     # Connections in time window
+  brute-force-window: 10       # Seconds
+  dos-pps-threshold: 100       # Packets per second threshold
+  alert-dedup-window: 5        # Seconds to suppress duplicate alerts

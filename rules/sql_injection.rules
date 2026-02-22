@@ -1,0 +1,35 @@
+# InterVision IDS - SQL Injection Detection Rules
+# Snort/Suricata-style rule syntax
+
+# Rule: Basic UNION SELECT Attack
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION UNION SELECT Statement Detected"; content:"UNION"; nocase; content:"SELECT"; nocase; within:20; http_uri; pcre:"/UNION\s+(?:ALL\s+)?SELECT/i"; classtype:web-application-attack; sid:3000001; rev:5; priority:1;)
+
+# Rule: Classic OR 1=1 Tautology
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION Boolean Tautology Detected (OR 1=1)"; content:"OR"; http_uri; content:"1=1"; http_uri; pcre:"/'?\s+or\s+['1]?['\s]?[=1]/i"; classtype:web-application-attack; sid:3000002; rev:4; priority:1;)
+
+# Rule: SQL DROP TABLE Attack
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION DROP TABLE Statement Detected"; content:"DROP"; nocase; content:"TABLE"; nocase; within:10; http_uri; pcre:"/DROP\s+TABLE/i"; classtype:web-application-attack; sid:3000003; rev:3; priority:1;)
+
+# Rule: SQL Comment Injection (--)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION Comment Sequence Detected"; content:"--"; http_uri; classtype:web-application-attack; sid:3000004; rev:3; priority:2;)
+
+# Rule: SQL Stacked Queries (semicolon injection)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION Stacked Query Detected"; content:";"; http_uri; pcre:"/;\s*(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE)/i"; classtype:web-application-attack; sid:3000005; rev:3; priority:1;)
+
+# Rule: SLEEP-based Blind SQL Injection
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION Blind Time-Based (SLEEP) Detected"; content:"SLEEP"; nocase; http_uri; pcre:"/SLEEP\s*\(\s*\d+\s*\)/i"; classtype:web-application-attack; sid:3000006; rev:3; priority:1;)
+
+# Rule: WAITFOR DELAY (MSSQL time-based blind)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION MSSQL WAITFOR DELAY Detected"; content:"WAITFOR"; nocase; content:"DELAY"; nocase; within:15; http_uri; classtype:web-application-attack; sid:3000007; rev:2; priority:1;)
+
+# Rule: BENCHMARK function (MySQL time-based blind)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION MySQL BENCHMARK Function Detected"; content:"BENCHMARK"; nocase; http_uri; pcre:"/BENCHMARK\s*\(/i"; classtype:web-application-attack; sid:3000008; rev:2; priority:1;)
+
+# Rule: xp_cmdshell (MSSQL command execution)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION MSSQL xp_cmdshell Execution Attempt"; content:"xp_cmdshell"; nocase; http_uri; classtype:web-application-attack; sid:3000009; rev:3; priority:1;)
+
+# Rule: INTO OUTFILE (MySQL file write)
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION MySQL INTO OUTFILE Detected"; content:"INTO"; nocase; content:"OUTFILE"; nocase; within:15; http_uri; pcre:"/INTO\s+OUTFILE/i"; classtype:web-application-attack; sid:3000010; rev:2; priority:1;)
+
+# Rule: Information_schema enumeration
+alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"SQL-INJECTION Information Schema Enumeration"; content:"information_schema"; nocase; http_uri; classtype:web-application-attack; sid:3000011; rev:2; priority:2;)

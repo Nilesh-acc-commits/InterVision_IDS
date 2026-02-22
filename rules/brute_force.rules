@@ -1,0 +1,31 @@
+# InterVision IDS - Brute Force Detection Rules
+# Snort/Suricata-style rule syntax
+
+# Rule: SSH Brute Force Detection
+# Detects repeated SSH connection attempts from same source
+alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (msg:"BRUTE-FORCE SSH Login Attempt Detected"; flags:S; threshold: type both, track by_src, count 5, seconds 10; classtype:attempted-admin; sid:2000001; rev:4; priority:1;)
+
+# Rule: FTP Brute Force Detection
+alert tcp $EXTERNAL_NET any -> $HOME_NET 21 (msg:"BRUTE-FORCE FTP Login Attempt Detected"; content:"USER"; threshold: type both, track by_src, count 5, seconds 10; classtype:attempted-admin; sid:2000002; rev:3; priority:1;)
+
+# Rule: HTTP Basic Auth Brute Force
+# Detects repeated 401 Unauthorized responses (from server side)
+alert tcp $HOME_NET 80 -> $EXTERNAL_NET any (msg:"BRUTE-FORCE HTTP Basic Auth Brute Force"; content:"401 Unauthorized"; threshold: type both, track by_dst, count 5, seconds 10; classtype:attempted-user; sid:2000003; rev:3; priority:2;)
+
+# Rule: RDP Brute Force Detection
+alert tcp $EXTERNAL_NET any -> $HOME_NET 3389 (msg:"BRUTE-FORCE RDP Login Attempt Detected"; flags:S; threshold: type both, track by_src, count 5, seconds 10; classtype:attempted-admin; sid:2000004; rev:2; priority:1;)
+
+# Rule: Telnet Brute Force Detection
+alert tcp $EXTERNAL_NET any -> $HOME_NET 23 (msg:"BRUTE-FORCE Telnet Login Attempt Detected"; flags:S; threshold: type both, track by_src, count 5, seconds 10; classtype:attempted-admin; sid:2000005; rev:2; priority:2;)
+
+# Rule: MySQL Brute Force
+alert tcp $EXTERNAL_NET any -> $HOME_NET 3306 (msg:"BRUTE-FORCE MySQL Login Attempt Detected"; threshold: type both, track by_src, count 5, seconds 10; classtype:attempted-admin; sid:2000006; rev:2; priority:1;)
+
+# Rule: SMTP Auth Brute Force
+alert tcp $EXTERNAL_NET any -> $HOME_NET 25 (msg:"BRUTE-FORCE SMTP AUTH Brute Force"; content:"AUTH"; threshold: type both, track by_src, count 10, seconds 60; classtype:attempted-user; sid:2000007; rev:2; priority:3;)
+
+# Rule: IMAP Brute Force
+alert tcp $EXTERNAL_NET any -> $HOME_NET 143 (msg:"BRUTE-FORCE IMAP Login Attempt"; content:"LOGIN"; threshold: type both, track by_src, count 5, seconds 10; classtype:attempted-user; sid:2000008; rev:2; priority:2;)
+
+# Rule: Credential Stuffing via HTTP POST
+alert tcp $EXTERNAL_NET any -> $HOME_NET 80 (msg:"BRUTE-FORCE HTTP Credential Stuffing Detected"; content:"POST"; http_method; content:"password="; http_client_body; threshold: type both, track by_src, count 10, seconds 30; classtype:attempted-user; sid:2000009; rev:2; priority:2;)

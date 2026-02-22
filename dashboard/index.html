@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InterVision IDS — Security Dashboard</title>
+    <meta name="description"
+        content="InterVision IDS real-time network intrusion detection dashboard. Monitor threats, alerts, and traffic patterns." />
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app-wrapper">
+
+        <!-- ── Navbar ── -->
+        <nav class="navbar" role="navigation" aria-label="Main navigation">
+            <div class="navbar-brand">
+                <div class="brand-icon" aria-hidden="true">🛡️</div>
+                <div class="brand-text">
+                    <span class="brand-name">InterVision IDS</span>
+                    <span class="brand-sub">Intrusion Detection System</span>
+                </div>
+            </div>
+            <div class="navbar-right">
+                <div class="status-pill" id="status-pill" role="status" aria-live="polite">
+                    <div class="pulse-dot"></div>
+                    <span id="status-text">MONITORING</span>
+                </div>
+                <span class="last-update" id="last-update">--:--:--</span>
+                <button class="btn-clear" id="btn-clear" aria-label="Clear all alerts">🗑 Clear Alerts</button>
+            </div>
+        </nav>
+
+        <!-- ── Main ── -->
+        <main>
+
+            <!-- Stat Cards -->
+            <section class="stats-grid" aria-label="Alert statistics">
+
+                <div class="stat-card stat-card--critical">
+                    <div class="stat-header">
+                        <span class="stat-label">Total Alerts</span>
+                        <span class="stat-icon">⚡</span>
+                    </div>
+                    <div class="stat-value stat-value--cyan" id="stat-total">0</div>
+                    <div class="stat-sub">All time detections</div>
+                </div>
+
+                <div class="stat-card stat-card--critical">
+                    <div class="stat-header">
+                        <span class="stat-label">Critical</span>
+                        <span class="stat-icon">🔴</span>
+                    </div>
+                    <div class="stat-value stat-value--critical" id="stat-critical">0</div>
+                    <div class="stat-sub">Immediate action required</div>
+                </div>
+
+                <div class="stat-card stat-card--high">
+                    <div class="stat-header">
+                        <span class="stat-label">High</span>
+                        <span class="stat-icon">🟠</span>
+                    </div>
+                    <div class="stat-value stat-value--high" id="stat-high">0</div>
+                    <div class="stat-sub">Investigate promptly</div>
+                </div>
+
+                <div class="stat-card stat-card--medium">
+                    <div class="stat-header">
+                        <span class="stat-label">Top Source IP</span>
+                        <span class="stat-icon">🌐</span>
+                    </div>
+                    <div class="stat-value"
+                        style="font-size:1.1rem;color:var(--accent-cyan);font-family:var(--font-mono)" id="stat-top-ip">
+                        —</div>
+                    <div class="stat-sub" id="stat-top-ip-count">No data yet</div>
+                </div>
+
+            </section>
+
+            <!-- Charts Row -->
+            <section class="charts-row" aria-label="Alert charts">
+
+                <!-- Donut: By Category -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <span class="card-title">🎯 By Attack Type</span>
+                        <span class="card-badge" id="badge-categories">0 types</span>
+                    </div>
+                    <div class="chart-container" style="height:220px">
+                        <canvas id="chart-category" aria-label="Alerts by attack category"></canvas>
+                    </div>
+                </div>
+
+                <!-- Donut: By Severity -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <span class="card-title">⚠️ By Severity</span>
+                        <span class="card-badge" id="badge-severity">0 levels</span>
+                    </div>
+                    <div class="chart-container" style="height:220px">
+                        <canvas id="chart-severity" aria-label="Alerts by severity level"></canvas>
+                    </div>
+                </div>
+
+                <!-- Top Source IPs -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <span class="card-title">🌐 Top Attacker IPs</span>
+                        <span class="card-badge" id="badge-ips">0 sources</span>
+                    </div>
+                    <div class="ip-list" id="ip-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔍</div>
+                            <p>No data yet</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Alert Feed -->
+            <section class="alerts-section glass-card" aria-label="Live alert feed">
+                <div class="card-header">
+                    <span class="card-title">📋 Live Alert Feed</span>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <span class="card-badge" id="badge-alerts">0 alerts</span>
+                        <select id="filter-severity" style="
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            outline: none;
+          " aria-label="Filter by severity">
+                            <option value="">All Severity</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                        <select id="filter-category" style="
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            outline: none;
+          " aria-label="Filter by category">
+                            <option value="">All Categories</option>
+                            <option value="port_scan">Port Scan</option>
+                            <option value="brute_force">Brute Force</option>
+                            <option value="sql_injection">SQL Injection</option>
+                            <option value="dos">DoS/DDoS</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="alert-table-wrapper" role="region" aria-label="Alert table" aria-live="polite">
+                    <table class="alert-table" id="alert-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Time</th>
+                                <th scope="col">Severity</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Rule</th>
+                                <th scope="col">Source IP</th>
+                                <th scope="col">Destination</th>
+                                <th scope="col">Protocol</th>
+                                <th scope="col">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alert-tbody">
+                            <tr>
+                                <td colspan="8">
+                                    <div class="empty-state">
+                                        <div class="empty-icon">🛡️</div>
+                                        <p>No alerts yet</p>
+                                        <small>Run a simulation script to generate alerts</small>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <span>InterVision IDS v1.0 — Custom Intrusion Detection System</span>
+            <span>Built with Scapy · Flask · Chart.js</span>
+        </footer>
+
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
